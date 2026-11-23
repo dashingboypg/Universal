@@ -8,9 +8,12 @@ bots = {
     "SKSNXX": "/home/ec2-user/delta-bot/universal-state/SKSNXX_SNXXBUSD.json"
 }
 
+PROFIT_PER_BUY_INR = 0.8
+
 grand_buy = 0
 grand_sell = 0
 grand_total = 0
+grand_profit = 0.0
 
 print("\n========== SNXX ORDER STATISTICS ==========\n")
 
@@ -35,14 +38,17 @@ for name, path in bots.items():
         buy = sum(x.get("side") == "buy" for x in terminal)
         sell = sum(x.get("side") == "sell" for x in terminal)
         total = len(terminal)
+        profit = buy * PROFIT_PER_BUY_INR
 
         print(f"BUY ORDERS:  {buy:,}")
         print(f"SELL ORDERS: {sell:,}")
         print(f"TOTAL:       {total:,}")
+        print(f"PROFIT:      ₹{profit:,.2f}")
 
         grand_buy += buy
         grand_sell += sell
         grand_total += total
+        grand_profit += profit
 
     except Exception as e:
         print(f"ERROR: {e}")
@@ -51,4 +57,5 @@ print("\n========== COMBINED TOTAL ==========")
 print(f"BUY ORDERS:  {grand_buy:,}")
 print(f"SELL ORDERS: {grand_sell:,}")
 print(f"TOTAL:       {grand_total:,}")
+print(f"PROFIT:      ₹{grand_profit:,.2f}")
 print("====================================")
