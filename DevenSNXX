@@ -1,0 +1,47 @@
+#!/bin/bash
+set -Eeuo pipefail
+
+SERVICE="deven-universal.service"
+PROTECTED="deven-snxx.service"
+SECRET="DevenSNXX"
+BOT="/home/ec2-user/delta-bot/Universal/UniversalBot-2.py"
+
+echo "========== DEVENSNXX =========="
+
+EXEC=$(sudo systemctl show "$SERVICE" -p ExecStart --value)
+
+if [[ "$EXEC" != *"$BOT $SECRET"* ]]; then
+    echo "ERROR: Incorrect service configuration."
+    echo "$EXEC"
+    exit 1
+fi
+
+echo "UniversalBot-2 verified."
+echo "Secret: $SECRET"
+
+echo "Restarting Deven..."
+sudo systemctl restart "$SERVICE"
+
+sleep 5
+
+echo
+echo "========== DEVENSNXX STATUS =========="
+sudo systemctl status "$SERVICE" --no-pager
+
+echo
+echo "========== EXECUTION =========="
+sudo systemctl show "$SERVICE" \
+-p MainPID -p ActiveState -p SubState -p ExecStart --no-pager
+
+echo
+echo "========== LATEST LOGS =========="
+sudo journalctl -u "$SERVICE" -n 40 --no-pager
+
+echo
+echo "========== SKSNXX PROTECTION =========="
+sudo systemctl is-active "$PROTECTED" || true
+
+sudo systemctl is-active --quiet "$SERVICE" || exit 1
+
+echo
+echo "DEVENSNXX RESTART COMPLETE"
