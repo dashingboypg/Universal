@@ -1,0 +1,76 @@
+#!/bin/bash
+set -Eeuo pipefail
+
+SERVICE="dhaval-universal.service"
+SECRET="DhavalSNXX"
+PROTECTED1="deven-universal.service"
+PROTECTED2="deven-snxx.service"
+
+BOT="/home/ec2-user/delta-bot/Universal/UniversalBot-2.py"
+OLD_BOT="/home/ec2-user/delta-bot/DhavalSNXX/DhavalSNXX.py"
+
+echo "========== DHAVAL SNXX =========="
+
+# Verify UniversalBot
+[ -f "$BOT" ] || {
+    echo "UniversalBot-2.py missing."
+    exit 1
+}
+
+# Prevent duplicate legacy bot execution
+if pgrep -af "$OLD_BOT" | grep -v "$0"; then
+    echo "ERROR: Legacy DhavalSNXX process detected."
+    echo "No restart performed. Prevent duplicate trading."
+    exit 1
+fi
+
+# Verify dedicated service
+if ! sudo systemctl cat "$SERVICE" >/dev/null 2>&1; then
+    echo "ERROR: $SERVICE does not exist."
+    echo "No restart performed."
+    exit 1
+fi
+
+EXEC=$(sudo systemctl show "$SERVICE" -p ExecStart --value)
+
+if [[ "$EXEC" != *"$BOT $SECRET"* ]]; then
+    echo "ERROR: Incorrect service configuration."
+    echo "$EXEC"
+    exit 1
+fi
+
+echo "UniversalBot-2 verified."
+echo "Secret: $SECRET"
+
+echo
+echo "========== RESTARTING DHAVAL =========="
+
+sudo systemctl restart "$SERVICE"
+sleep 5
+
+echo
+echo "========== SERVICE STATUS =========="
+sudo systemctl status "$SERVICE" --no-pager
+
+echo
+echo "========== EXECUTION DETAILS =========="
+sudo systemctl show "$SERVICE" \
+-p MainPID -p ActiveState -p SubState -p ExecStart --no-pager
+
+echo
+echo "========== LATEST LOGS =========="
+sudo journalctl -u "$SERVICE" -n 40 --no-pager
+
+echo
+echo "========== OTHER BOT PROTECTION =========="
+
+echo "Deven:"
+sudo systemctl is-active "$PROTECTED1" || true
+
+echo "SKSNXX:"
+sudo systemctl is-active "$PROTECTED2" || true
+
+sudo systemctl is-active --quiet "$SERVICE" || exit 1
+
+echo
+echo "DHAVAL SNXX RESTART COMPLETE"
